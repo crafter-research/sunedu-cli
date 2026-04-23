@@ -14,6 +14,8 @@ import { mountHelp } from "../src/lib/ui/help.ts";
 
 const program = new Command();
 
+const wantsStructuredOutput = process.argv.includes("--json") || process.argv.includes("--output");
+
 program
 	.name("sunedu-cli")
 	.description("Agent-first CLI for SUNEDU credential verification")
@@ -28,6 +30,12 @@ registerGrado(program);
 registerConstancia(program);
 registerPublic(program);
 registerAudit(program);
+
+program.configureOutput({
+	writeErr: (text) => {
+		if (!wantsStructuredOutput) process.stderr.write(text);
+	},
+});
 
 program.action(() => {
 	program.help();

@@ -38,6 +38,14 @@ export function mapError(err: unknown, errors: ErrorMap): AppError {
 	if (err instanceof AppError) return err;
 	const code = extractCode(err);
 	if (code && errors[code]) return new AppError(code, errors[code], err);
+	if (code?.startsWith("commander.")) {
+		const message = err instanceof Error ? err.message : String(err);
+		return new AppError(
+			"VALIDATION_ERROR",
+			{ name: "ValidationError", human: message, exitCode: 2 },
+			err,
+		);
+	}
 	const message = err instanceof Error ? err.message : String(err);
 	return new AppError("UNKNOWN", { name: "UnknownError", human: message, exitCode: 1 }, err);
 }

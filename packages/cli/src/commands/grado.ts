@@ -1,5 +1,6 @@
 import type { Command } from "commander";
 import { emitNextSteps } from "../cli/agent/next-steps.ts";
+import { AppError } from "../cli/foundation/error-map.ts";
 import { verifyGrade } from "../workflows/grado.ts";
 import { emitResult } from "./emit-result.ts";
 import { commandContext } from "./options.ts";
@@ -77,7 +78,10 @@ function stringOpt(value: unknown): string | undefined {
 }
 
 function documentTypeOpt(value: unknown): "dni" | "ce" | "passport" | "other" | undefined {
-	return value === "dni" || value === "ce" || value === "passport" || value === "other"
-		? value
-		: undefined;
+	if (value === "dni" || value === "ce" || value === "passport" || value === "other") return value;
+	throw new AppError("VALIDATION_ERROR", {
+		name: "ValidationError",
+		human: "Document type must be one of: dni, ce, passport, other.",
+		exitCode: 2,
+	});
 }
