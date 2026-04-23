@@ -1,3 +1,4 @@
+import { AppError } from "../cli/foundation/error-map.ts";
 import { CONSTANCIAS_API, CONSTANCIAS_WEB_URL, LEGAL_DISCLAIMER } from "../constants.ts";
 import { writeAudit } from "../lib/audit.ts";
 import { getPublicBearerToken, suneduFetch } from "../lib/http.ts";
@@ -36,6 +37,13 @@ export async function verifyGrade(options: GradeOptions) {
 	const started = Date.now();
 	const queryKind = options.dni !== undefined ? "dni" : "name";
 	const dni = options.dni !== undefined ? validateDni(options.dni) : null;
+	if (!dni && options.nombres === undefined && options.apellidos === undefined) {
+		throw new AppError("VALIDATION_ERROR", {
+			name: "ValidationError",
+			human: "Provide --dni, or provide both --nombres and --apellidos.",
+			exitCode: 2,
+		});
+	}
 	const nombres = dni ? null : validateName(options.nombres, "Nombres");
 	const apellidos = dni ? null : validateName(options.apellidos, "Apellidos");
 	const { purpose, purposeStatus } = await resolvePersonalDataPurpose({

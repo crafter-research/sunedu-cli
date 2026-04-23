@@ -1,3 +1,4 @@
+import { AppError } from "../cli/foundation/error-map.ts";
 import { ENLINEA_API, LANDING_URL, LEGAL_DISCLAIMER } from "../constants.ts";
 import { writeAudit } from "../lib/audit.ts";
 import { suneduFetch } from "../lib/http.ts";
@@ -33,14 +34,11 @@ export async function getCarneStatus(options: CarneOptions) {
 	const code = validateOptionalCode(options.code, "Code");
 	const process = validateOptionalCode(options.process, "Process");
 	if (!dni && !code) {
-		return baseResult(
-			started,
-			"needs-recon",
-			null,
-			code,
-			"Provide --dni for the verified portal flow or --code after endpoint recon confirms code lookup.",
-			null,
-		);
+		throw new AppError("VALIDATION_ERROR", {
+			name: "ValidationError",
+			human: "Provide --dni for the verified portal flow or --code for code lookup.",
+			exitCode: 2,
+		});
 	}
 	const purposeResolution = dni
 		? await resolvePersonalDataPurpose({
