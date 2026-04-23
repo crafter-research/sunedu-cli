@@ -1,0 +1,19 @@
+{
+	"name": "sunedu-cli-workspace",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"workspaces": [
+		"packages/*"
+	],
+	"scripts": {
+		"sunedu-cli": "bun run packages/cli/bin/sunedu.ts",
+		"check": "bunx biome check .",
+		"typecheck": "bunx tsc --noEmit"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.2.0",
+		"@types/bun": "latest",
+		"typescript": "^5.6.0"
+	}
+}

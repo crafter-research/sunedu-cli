@@ -1,0 +1,16 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://crafter.station/schemas/sunedu-cli/carne-status.json",
+	"title": "sunedu-cli carne status",
+	"type": "object",
+	"properties": {
+		"dni": { "type": "string", "pattern": "^[0-9]{8}$" },
+		"code": { "type": "string", "maxLength": 128 },
+		"process": { "type": "string", "maxLength": 32 },
+		"purpose": { "type": "string", "maxLength": 120 },
+		"turnstileToken": { "type": "string" },
+		"dryRun": { "type": "boolean" }
+	},
+	"oneOf": [{ "required": ["dni", "purpose"] }, { "required": ["code"] }],
+	"additionalProperties": false
+}

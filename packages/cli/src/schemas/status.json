@@ -1,0 +1,14 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://crafter.station/schemas/sunedu-cli/status.json",
+	"title": "sunedu-cli status",
+	"type": "object",
+	"properties": {
+		"ok": { "type": "boolean" },
+		"version": { "type": "string" },
+		"portal": { "type": "object" },
+		"operations": { "type": "object" },
+		"meta": { "type": "object" }
+	},
+	"additionalProperties": true
+}

@@ -1,0 +1,53 @@
+{
+	"name": "@crafter/sunedu-cli",
+	"version": "0.1.0",
+	"description": "Agent-first CLI for SUNEDU credential verification",
+	"module": "bin/sunedu.ts",
+	"type": "module",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/crafter-station/sunedu-cli",
+		"directory": "packages/cli"
+	},
+	"keywords": [
+		"sunedu",
+		"peru",
+		"education",
+		"credentials",
+		"cli",
+		"agent",
+		"verification",
+		"gov-tech"
+	],
+	"bin": {
+		"sunedu-cli": "bin/sunedu.ts"
+	},
+	"scripts": {
+		"dev": "bun run bin/sunedu.ts",
+		"check": "biome check .",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@clack/prompts": "^1.1.0",
+		"commander": "^14.0.0",
+		"picocolors": "^1.1.1"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.2.0",
+		"@types/bun": "latest",
+		"typescript": "^5.6.0"
+	},
+	"files": [
+		"bin",
+		"src",
+		"skills",
+		"CONTEXT.md",
+		"RESEARCH.md",
+		"README.md",
+		"LICENSE"
+	],
+	"engines": {
+		"bun": ">=1.2.0"
+	}
+}

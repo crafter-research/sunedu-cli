@@ -1,0 +1,18 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://crafter.station/schemas/sunedu-cli/audit-entry.json",
+	"title": "sunedu-cli audit entry",
+	"type": "object",
+	"required": ["ts", "cmd", "result", "stored_payload"],
+	"properties": {
+		"ts": { "type": "string", "format": "date-time" },
+		"cmd": { "type": "string" },
+		"result": { "type": "string" },
+		"purpose": { "type": "string" },
+		"query_kind": { "type": "string" },
+		"dni_redacted": { "type": ["string", "null"] },
+		"code_hash": { "type": ["string", "null"] },
+		"stored_payload": { "type": "boolean" }
+	},
+	"additionalProperties": true
+}
