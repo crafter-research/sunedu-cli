@@ -11,6 +11,6 @@
 		"turnstileToken": { "type": "string" },
 		"dryRun": { "type": "boolean" }
 	},
-	"oneOf": [{ "required": ["dni", "purpose"] }, { "required": ["code"] }],
+	"oneOf": [{ "required": ["dni"] }, { "required": ["code"] }],
 	"additionalProperties": false
 }

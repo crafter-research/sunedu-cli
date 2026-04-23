@@ -3,7 +3,7 @@
 	"$id": "https://crafter.station/schemas/sunedu-cli/constancia-request.json",
 	"title": "sunedu-cli constancia request",
 	"type": "object",
-	"required": ["dni", "purpose"],
+	"required": ["dni"],
 	"properties": {
 		"dni": { "type": "string", "pattern": "^[0-9]{8}$" },
 		"email": { "type": "string", "format": "email" },

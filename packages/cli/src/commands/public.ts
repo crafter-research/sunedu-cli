@@ -15,6 +15,10 @@ export function registerPublic(program: Command): void {
 		.option("--code <code>", "Opaque status code when endpoint recon supports it")
 		.option("--process <id>", "SUNEDU card process id")
 		.option("--document-type <id>", "SUNEDU document type id", "1")
+		.option(
+			"--purpose <reason>",
+			'Declared purpose for personal data query (Ley 29733). Required for real queries; optional with --dry-run. Options: kyc-onboarding, hr-verification, due-diligence, self-service, or "other: <20+ chars>".',
+		)
 		.option("--turnstile-token <token>", "Cloudflare Turnstile token from the official portal")
 		.action(async function (this: Command) {
 			const { flags, opts } = commandContext(this);
@@ -26,6 +30,8 @@ export function registerPublic(program: Command): void {
 				turnstileToken: stringOpt(opts.turnstileToken),
 				purpose: stringOpt(opts.purpose) ?? flags.purpose,
 				dryRun: flags.dryRun,
+				json: flags.json,
+				noInput: flags.noInput,
 			});
 			emitResult(result, flags, (value) => {
 				printKV("SUNEDU card status", {

@@ -16,6 +16,10 @@ export function registerGrado(program: Command): void {
 		.option("--document-type <type>", "dni, ce, passport, or other", "dni")
 		.option("--exact", "Require exact match")
 		.option("--limit <n>", "Maximum matches to return", "5")
+		.option(
+			"--purpose <reason>",
+			'Declared purpose for personal data query (Ley 29733). Required for real queries; optional with --dry-run. Options: kyc-onboarding, hr-verification, due-diligence, self-service, or "other: <20+ chars>".',
+		)
 		.option("--turnstile-token <token>", "Cloudflare Turnstile token from the official portal")
 		.action(async function (this: Command) {
 			const { flags, opts } = commandContext(this);
@@ -29,6 +33,8 @@ export function registerGrado(program: Command): void {
 				turnstileToken: stringOpt(opts.turnstileToken),
 				purpose: stringOpt(opts.purpose) ?? flags.purpose,
 				dryRun: flags.dryRun,
+				json: flags.json,
+				noInput: flags.noInput,
 			});
 			emitResult(result, flags, (value) => {
 				printKV("SUNEDU grade verification", {
@@ -52,7 +58,7 @@ export function registerGrado(program: Command): void {
 				[
 					{
 						command:
-							"sunedu-cli constancia request --dni 12345678 --purpose candidate-owned-request --dry-run",
+							"sunedu-cli constancia request --dni 12345678 --purpose hr-verification --dry-run",
 						description: "Preflight a constancia request.",
 					},
 					{

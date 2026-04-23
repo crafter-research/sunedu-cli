@@ -38,7 +38,11 @@ export function getGlobalFlagDefs() {
 		{ flag: "--params <json>", description: "Canonical JSON input for agents" },
 		{ flag: "--dry-run", description: "Validate without calling protected upstream flows" },
 		{ flag: "--fields <csv>", description: "Return only selected top-level fields" },
-		{ flag: "--purpose <text>", description: "Declared purpose for DNI or name-linked reads" },
+		{
+			flag: "--purpose <reason>",
+			description:
+				'Declared purpose for personal data query (Ley 29733). Required for real queries; optional with --dry-run. Options: kyc-onboarding, hr-verification, due-diligence, self-service, or "other: <20+ chars>".',
+		},
 		{ flag: "--store", description: "Opt into local payload storage when supported" },
 		{ flag: "--no-store", description: "Do not store personal payloads" },
 		{ flag: "--no-input", description: "Never prompt, fail fast" },

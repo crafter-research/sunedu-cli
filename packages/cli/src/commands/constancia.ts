@@ -15,6 +15,10 @@ export function registerConstancia(program: Command): void {
 		.option("--url <url>", "Official SUNEDU verification URL")
 		.option("--dni <dni>", "DNI for operation-number verification")
 		.option("--operation <number>", "SUNEDU operation number")
+		.option(
+			"--purpose <reason>",
+			'Declared purpose for personal data query (Ley 29733). Required for real queries; optional with --dry-run. Options: kyc-onboarding, hr-verification, due-diligence, self-service, or "other: <20+ chars>".',
+		)
 		.option("--turnstile-token <token>", "Cloudflare Turnstile token from the official portal")
 		.action(async function (this: Command) {
 			const { flags, opts } = commandContext(this);
@@ -25,7 +29,10 @@ export function registerConstancia(program: Command): void {
 				dni: stringOpt(opts.dni),
 				operation: stringOpt(opts.operation),
 				turnstileToken: stringOpt(opts.turnstileToken),
+				purpose: stringOpt(opts.purpose) ?? flags.purpose,
 				dryRun: flags.dryRun,
+				json: flags.json,
+				noInput: flags.noInput,
 			});
 			emitResult(result, flags, (value) => {
 				printKV("SUNEDU constancia verification", {
@@ -42,7 +49,7 @@ export function registerConstancia(program: Command): void {
 				[
 					{
 						command:
-							"sunedu-cli constancia request --dni 12345678 --purpose candidate-owned-request --dry-run",
+							"sunedu-cli constancia request --dni 12345678 --purpose hr-verification --dry-run",
 						description: "Preflight issuance.",
 					},
 					{
@@ -60,16 +67,22 @@ export function registerConstancia(program: Command): void {
 		.option("--dni <dni>", "DNI, exactly 8 digits")
 		.option("--email <email>", "Recipient email for the official flow")
 		.option("--record-id <id>", "Optional record id from grado verify")
+		.option(
+			"--purpose <reason>",
+			'Declared purpose for personal data query (Ley 29733). Required for real queries; optional with --dry-run. Options: kyc-onboarding, hr-verification, due-diligence, self-service, or "other: <20+ chars>".',
+		)
 		.option("--submit", "Reserved for future submission support")
-		.action(function (this: Command) {
+		.action(async function (this: Command) {
 			const { flags, opts } = commandContext(this);
-			const result = preflightConstanciaRequest({
+			const result = await preflightConstanciaRequest({
 				dni: stringOpt(opts.dni),
 				email: stringOpt(opts.email),
 				recordId: stringOpt(opts.recordId),
 				purpose: stringOpt(opts.purpose) ?? flags.purpose,
-				dryRun: true,
+				dryRun: flags.dryRun || !opts.submit,
 				submit: Boolean(opts.submit),
+				json: flags.json,
+				noInput: flags.noInput,
 			});
 			emitResult(result, flags, (value) => {
 				printKV("SUNEDU constancia request preflight", {
@@ -83,8 +96,7 @@ export function registerConstancia(program: Command): void {
 			emitNextSteps(
 				[
 					{
-						command:
-							"sunedu-cli grado verify --dni 12345678 --purpose candidate-owned-request --dry-run",
+						command: "sunedu-cli grado verify --dni 12345678 --purpose hr-verification --dry-run",
 						description: "Validate the credential lookup first.",
 					},
 					{

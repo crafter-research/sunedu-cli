@@ -6,7 +6,7 @@ import { durationSince, nowIso, rateLimit, requestId } from "../utils/result.ts"
 import {
 	normalizeText,
 	redactDni,
-	requirePurpose,
+	resolvePersonalDataPurpose,
 	validateDni,
 	validateOptionalCode,
 	validateSuneduUrl,
@@ -21,6 +21,8 @@ type VerifyOptions = {
 	turnstileToken?: string;
 	purpose?: string;
 	dryRun?: boolean;
+	json?: boolean;
+	noInput?: boolean;
 };
 
 type RequestOptions = {
@@ -30,6 +32,8 @@ type RequestOptions = {
 	purpose?: string;
 	dryRun?: boolean;
 	submit?: boolean;
+	json?: boolean;
+	noInput?: boolean;
 };
 
 type ApiEnvelope = {
@@ -41,6 +45,14 @@ type ApiEnvelope = {
 export async function verifyConstancia(options: VerifyOptions) {
 	const started = Date.now();
 	const parsed = parseConstanciaInput(options);
+	const purposeResolution = parsed.dni
+		? await resolvePersonalDataPurpose({
+				purpose: options.purpose,
+				dryRun: options.dryRun,
+				json: options.json,
+				noInput: options.noInput,
+			})
+		: null;
 	const endpoint =
 		parsed.mode === "qr"
 			? `${CONSTANCIAS_API}Constancia/accion-qrci`
@@ -55,6 +67,18 @@ export async function verifyConstancia(options: VerifyOptions) {
 			dniRedacted: parsed.dni ? redactDni(parsed.dni) : null,
 			operation: parsed.operation,
 		},
+		...(purposeResolution
+			? {
+					purposeStatus: purposeResolution.purposeStatus,
+					legal: {
+						purpose: purposeResolution.purpose,
+						purposeStatus: purposeResolution.purposeStatus,
+						dataMinimized: true,
+						storedPayload: false,
+						disclaimer: LEGAL_DISCLAIMER,
+					},
+				}
+			: {}),
 		provenance: {
 			source: "sunedu-enlinea",
 			sourceUrl: CONSTANCIAS_WEB_URL,
@@ -81,6 +105,7 @@ export async function verifyConstancia(options: VerifyOptions) {
 			ts: nowIso(),
 			cmd: "constancia verify",
 			code_hash: sha256Prefix(parsed.code ?? parsed.qrHash ?? parsed.url),
+			purpose: purposeResolution?.purpose ?? undefined,
 			result: result.status,
 			stored_payload: false,
 		});
@@ -105,6 +130,7 @@ export async function verifyConstancia(options: VerifyOptions) {
 			ts: nowIso(),
 			cmd: "constancia verify",
 			code_hash: sha256Prefix(parsed.code),
+			purpose: purposeResolution?.purpose ?? undefined,
 			result: result.status,
 			stored_payload: false,
 		});
@@ -129,6 +155,7 @@ export async function verifyConstancia(options: VerifyOptions) {
 			ts: nowIso(),
 			cmd: "constancia verify",
 			code_hash: sha256Prefix(parsed.code ?? parsed.qrHash ?? parsed.url),
+			purpose: purposeResolution?.purpose ?? undefined,
 			result: result.status,
 			stored_payload: false,
 		});
@@ -178,16 +205,23 @@ export async function verifyConstancia(options: VerifyOptions) {
 		ts: nowIso(),
 		cmd: "constancia verify",
 		code_hash: sha256Prefix(parsed.code ?? parsed.qrHash ?? parsed.url),
+		purpose: purposeResolution?.purpose ?? undefined,
 		result: result.status,
 		stored_payload: false,
 	});
 	return result;
 }
 
-export function preflightConstanciaRequest(options: RequestOptions) {
-	const purpose = requirePurpose(options.purpose);
+export async function preflightConstanciaRequest(options: RequestOptions) {
+	const isDryRun = options.dryRun ?? true;
+	const { purpose, purposeStatus } = await resolvePersonalDataPurpose({
+		purpose: options.purpose,
+		dryRun: isDryRun,
+		json: options.json,
+		noInput: options.noInput,
+	});
 	const dni = validateDni(options.dni);
-	if (options.submit && !options.dryRun) {
+	if (options.submit && !isDryRun) {
 		throw new AppError("UNSUPPORTED_OPERATION", {
 			name: "UnsupportedOperation",
 			human: "v0.1.0 only preflights constancia requests. Re-run with --dry-run.",
@@ -198,6 +232,7 @@ export function preflightConstanciaRequest(options: RequestOptions) {
 		ok: true,
 		dryRun: true,
 		status: "would-request",
+		purposeStatus,
 		input: {
 			dni,
 			dniRedacted: redactDni(dni),
@@ -222,6 +257,7 @@ export function preflightConstanciaRequest(options: RequestOptions) {
 		],
 		legal: {
 			purpose,
+			purposeStatus,
 			disclaimer: LEGAL_DISCLAIMER,
 		},
 		meta: {
@@ -234,7 +270,7 @@ export function preflightConstanciaRequest(options: RequestOptions) {
 		ts: nowIso(),
 		cmd: "constancia request",
 		dni_redacted: redactDni(dni),
-		purpose,
+		purpose: purpose ?? undefined,
 		result: result.status,
 		stored_payload: false,
 	});
@@ -245,7 +281,7 @@ function parseConstanciaInput(options: VerifyOptions) {
 	const url = validateSuneduUrl(options.url ?? (looksLikeUrl(options.qr) ? options.qr : undefined));
 	const code = validateOptionalCode(options.code, "Code");
 	const qr = validateOptionalCode(url ? undefined : options.qr, "QR");
-	const dni = options.dni ? validateDni(options.dni) : null;
+	const dni = options.dni !== undefined ? validateDni(options.dni) : null;
 	const operation = validateOptionalCode(options.operation, "Operation");
 	if (url) {
 		const hash = url.hash;

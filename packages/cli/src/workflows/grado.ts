@@ -2,7 +2,12 @@ import { CONSTANCIAS_API, CONSTANCIAS_WEB_URL, LEGAL_DISCLAIMER } from "../const
 import { writeAudit } from "../lib/audit.ts";
 import { getPublicBearerToken, suneduFetch } from "../lib/http.ts";
 import { durationSince, nowIso, rateLimit, requestId } from "../utils/result.ts";
-import { redactDni, requirePurpose, validateDni, validateName } from "../validation/input.ts";
+import {
+	redactDni,
+	resolvePersonalDataPurpose,
+	validateDni,
+	validateName,
+} from "../validation/input.ts";
 
 type GradeOptions = {
 	dni?: string;
@@ -14,6 +19,8 @@ type GradeOptions = {
 	turnstileToken?: string;
 	purpose?: string;
 	dryRun?: boolean;
+	json?: boolean;
+	noInput?: boolean;
 };
 
 type SuneduGradeEnvelope = {
@@ -27,11 +34,16 @@ type SuneduGradeEnvelope = {
 
 export async function verifyGrade(options: GradeOptions) {
 	const started = Date.now();
-	const purpose = requirePurpose(options.purpose);
-	const queryKind = options.dni ? "dni" : "name";
-	const dni = options.dni ? validateDni(options.dni) : null;
+	const queryKind = options.dni !== undefined ? "dni" : "name";
+	const dni = options.dni !== undefined ? validateDni(options.dni) : null;
 	const nombres = dni ? null : validateName(options.nombres, "Nombres");
 	const apellidos = dni ? null : validateName(options.apellidos, "Apellidos");
+	const { purpose, purposeStatus } = await resolvePersonalDataPurpose({
+		purpose: options.purpose,
+		dryRun: options.dryRun,
+		json: options.json,
+		noInput: options.noInput,
+	});
 	const endpoint = `${CONSTANCIAS_API}VerificaGrados/obtener-grados-nac-ext-ct-verifica`;
 	const base = {
 		input: {
@@ -53,6 +65,7 @@ export async function verifyGrade(options: GradeOptions) {
 		},
 		legal: {
 			purpose,
+			purposeStatus,
 			dataMinimized: true,
 			storedPayload: false,
 			disclaimer: LEGAL_DISCLAIMER,
@@ -63,6 +76,7 @@ export async function verifyGrade(options: GradeOptions) {
 			ok: true,
 			dryRun: true,
 			status: "would-query",
+			purposeStatus,
 			...base,
 			matches: [],
 			meta: {
@@ -76,7 +90,7 @@ export async function verifyGrade(options: GradeOptions) {
 			cmd: "grado verify",
 			query_kind: queryKind,
 			dni_redacted: redactDni(dni),
-			purpose,
+			purpose: purpose ?? undefined,
 			result: result.status,
 			stored_payload: false,
 		});
@@ -87,6 +101,7 @@ export async function verifyGrade(options: GradeOptions) {
 			ok: false,
 			dryRun: false,
 			status: "blocked",
+			purposeStatus,
 			reason: "SUNEDU requires a Cloudflare Turnstile token for this DNI or name-linked query.",
 			...base,
 			matches: [],
@@ -101,7 +116,7 @@ export async function verifyGrade(options: GradeOptions) {
 			cmd: "grado verify",
 			query_kind: queryKind,
 			dni_redacted: redactDni(dni),
-			purpose,
+			purpose: purpose ?? undefined,
 			result: result.status,
 			stored_payload: false,
 		});
@@ -131,6 +146,7 @@ export async function verifyGrade(options: GradeOptions) {
 		ok: Boolean(response.data.bSuccess),
 		dryRun: false,
 		status: matches.length > 0 ? "found" : "not_found",
+		purposeStatus,
 		...base,
 		matches,
 		message: response.data.sMessage ?? null,
@@ -149,7 +165,7 @@ export async function verifyGrade(options: GradeOptions) {
 		cmd: "grado verify",
 		query_kind: queryKind,
 		dni_redacted: redactDni(dni),
-		purpose,
+		purpose: purpose ?? undefined,
 		result: result.status,
 		stored_payload: false,
 	});

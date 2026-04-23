@@ -70,7 +70,7 @@ export function mountHelp(program: Command, version?: string): void {
 				);
 				example(
 					"Preflight constancia issuance without submitting data",
-					"constancia request --dni 12345678 --purpose candidate-owned-credential-request --dry-run",
+					"constancia request --dni 12345678 --purpose hr-verification --dry-run",
 				);
 				example("Inspect agent schema", "schema grado-verify --json");
 				lines.push(color.dim("webctl IR: pending"));

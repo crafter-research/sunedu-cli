@@ -20,30 +20,45 @@ const schemas = {
 	status,
 };
 
+const SCHEMA_ALIASES: Record<string, keyof typeof schemas> = {
+	constancia: "constancia-verify",
+	grado: "grado-verify",
+	carne: "carne-status",
+	carné: "carne-status",
+	titulo: "grado-verify",
+	título: "grado-verify",
+	diploma: "grado-verify",
+	title: "grado-verify",
+};
+
 export function registerSchema(program: Command): void {
 	program
 		.command("schema")
 		.description("Print a JSON schema for an operation")
 		.argument("<resource>", `one of: ${Object.keys(schemas).join(", ")}`)
-		.action(function (this: Command, resource: keyof typeof schemas) {
+		.action(function (this: Command, resource: string) {
 			const { flags } = commandContext(this);
-			const schema = schemas[resource];
+			const resolved = resolveSchemaResource(resource);
+			const schema = schemas[resolved];
 			if (!schema) {
 				throw new AppError("VALIDATION_ERROR", {
 					name: "ValidationError",
-					human: `Unknown schema resource: ${resource}`,
-					hint: `Use one of: ${Object.keys(schemas).join(", ")}`,
+					human: `Unknown schema resource "${resource}".`,
+					hint: [
+						`  Canonical: ${Object.keys(schemas).join(", ")}`,
+						"  Aliases:   constancia → constancia-verify, grado → grado-verify, carne → carne-status, titulo → grado-verify",
+					].join("\n"),
 					exitCode: 2,
 				});
 			}
 			emit(schema, flags, (value) => {
-				process.stdout.write(`${color.bold(String(value.title ?? resource))}\n`);
+				process.stdout.write(`${color.bold(String(value.title ?? resolved))}\n`);
 				process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
 			});
 			emitNextSteps(
 				[
 					{
-						command: `sunedu-cli schema ${resource} --json`,
+						command: `sunedu-cli schema ${resolved} --json`,
 						description: "Use stable JSON schema output for agent planning.",
 						optional: true,
 					},
@@ -55,4 +70,9 @@ export function registerSchema(program: Command): void {
 
 export function listSchemas(): string[] {
 	return Object.keys(schemas);
+}
+
+function resolveSchemaResource(input: string): keyof typeof schemas {
+	const normalized = input.toLowerCase();
+	return SCHEMA_ALIASES[normalized] ?? (input as keyof typeof schemas);
 }

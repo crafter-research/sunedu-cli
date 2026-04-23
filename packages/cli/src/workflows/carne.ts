@@ -4,7 +4,7 @@ import { suneduFetch } from "../lib/http.ts";
 import { durationSince, nowIso, rateLimit, requestId } from "../utils/result.ts";
 import {
 	redactDni,
-	requirePurpose,
+	resolvePersonalDataPurpose,
 	validateDni,
 	validateOptionalCode,
 } from "../validation/input.ts";
@@ -17,6 +17,8 @@ type CarneOptions = {
 	turnstileToken?: string;
 	purpose?: string;
 	dryRun?: boolean;
+	json?: boolean;
+	noInput?: boolean;
 };
 
 type ApiEnvelope = {
@@ -27,7 +29,7 @@ type ApiEnvelope = {
 
 export async function getCarneStatus(options: CarneOptions) {
 	const started = Date.now();
-	const dni = options.dni ? validateDni(options.dni) : null;
+	const dni = options.dni !== undefined ? validateDni(options.dni) : null;
 	const code = validateOptionalCode(options.code, "Code");
 	const process = validateOptionalCode(options.process, "Process");
 	if (!dni && !code) {
@@ -40,14 +42,22 @@ export async function getCarneStatus(options: CarneOptions) {
 			null,
 		);
 	}
-	const purpose = dni ? requirePurpose(options.purpose) : (options.purpose ?? "opaque-code-check");
+	const purposeResolution = dni
+		? await resolvePersonalDataPurpose({
+				purpose: options.purpose,
+				dryRun: options.dryRun,
+				json: options.json,
+				noInput: options.noInput,
+			})
+		: { purpose: options.purpose ?? "opaque-code-check", purposeStatus: "provided" as const };
+	const { purpose, purposeStatus } = purposeResolution;
 	if (options.dryRun) {
-		const result = baseResult(started, "would-query", dni, code, null, purpose);
+		const result = baseResult(started, "would-query", dni, code, null, purpose, purposeStatus);
 		writeAudit({
 			ts: nowIso(),
 			cmd: "carne status",
 			dni_redacted: redactDni(dni),
-			purpose,
+			purpose: purpose ?? undefined,
 			result: result.status,
 			stored_payload: false,
 		});
@@ -61,12 +71,13 @@ export async function getCarneStatus(options: CarneOptions) {
 			code,
 			"SUNEDU requires a Cloudflare Turnstile token for university-card status reads.",
 			purpose,
+			purposeStatus,
 		);
 		writeAudit({
 			ts: nowIso(),
 			cmd: "carne status",
 			dni_redacted: redactDni(dni),
-			purpose,
+			purpose: purpose ?? undefined,
 			result: result.status,
 			stored_payload: false,
 		});
@@ -90,6 +101,7 @@ export async function getCarneStatus(options: CarneOptions) {
 		ok: Boolean(response.data.bSuccess),
 		dryRun: false,
 		status: response.data.bSuccess ? "found" : "not_found",
+		purposeStatus,
 		input: {
 			dniRedacted: redactDni(dni),
 			code,
@@ -107,6 +119,7 @@ export async function getCarneStatus(options: CarneOptions) {
 		},
 		legal: {
 			purpose,
+			purposeStatus,
 			dataMinimized: true,
 			storedPayload: false,
 			disclaimer: LEGAL_DISCLAIMER,
@@ -125,7 +138,7 @@ export async function getCarneStatus(options: CarneOptions) {
 		ts: nowIso(),
 		cmd: "carne status",
 		dni_redacted: redactDni(dni),
-		purpose,
+		purpose: purpose ?? undefined,
 		result: result.status,
 		stored_payload: false,
 	});
@@ -139,11 +152,13 @@ function baseResult(
 	code: string | null,
 	reason: string | null,
 	purpose: string | null,
+	purposeStatus: string | null = null,
 ) {
 	return {
 		ok: status === "would-query",
 		dryRun: status === "would-query",
 		status,
+		...(purposeStatus ? { purposeStatus } : {}),
 		input: {
 			dniRedacted: redactDni(dni),
 			code,
@@ -158,14 +173,16 @@ function baseResult(
 			endpointStatus: status === "needs-recon" ? "needs-recon" : "verified",
 			fetchedAt: nowIso(),
 		},
-		legal: purpose
-			? {
-					purpose,
-					dataMinimized: true,
-					storedPayload: false,
-					disclaimer: LEGAL_DISCLAIMER,
-				}
-			: null,
+		legal:
+			purpose || purposeStatus
+				? {
+						purpose,
+						purposeStatus,
+						dataMinimized: true,
+						storedPayload: false,
+						disclaimer: LEGAL_DISCLAIMER,
+					}
+				: null,
 		meta: {
 			requestId: requestId(),
 			durationMs: durationSince(started),

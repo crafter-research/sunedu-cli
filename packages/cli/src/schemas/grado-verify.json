@@ -12,9 +12,6 @@
 		"turnstileToken": { "type": "string" },
 		"dryRun": { "type": "boolean" }
 	},
-	"oneOf": [
-		{ "required": ["dni", "purpose"] },
-		{ "required": ["nombres", "apellidos", "purpose"] }
-	],
+	"oneOf": [{ "required": ["dni"] }, { "required": ["nombres", "apellidos"] }],
 	"additionalProperties": false
 }
