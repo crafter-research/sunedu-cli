@@ -46,7 +46,7 @@ export function registerSchema(program: Command): void {
 					human: `Unknown schema resource "${resource}".`,
 					hint: [
 						`  Canonical: ${Object.keys(schemas).join(", ")}`,
-						"  Aliases:   constancia → constancia-verify, grado → grado-verify, carne → carne-status, titulo → grado-verify",
+						"  Aliases:   constancia -> constancia-verify, grado -> grado-verify, carne -> carne-status, titulo -> grado-verify",
 					].join("\n"),
 					exitCode: 2,
 				});
