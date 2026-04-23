@@ -1,11 +1,11 @@
 import type { Command } from "commander";
+import { ACCENT, PRIMARY } from "../banner.ts";
 import { gradientV } from "../output.ts";
 import { color } from "./color.ts";
 import { logo, tagline } from "./logo.ts";
 
 export function renderHeader(version?: string): string {
-	const shouldGradient = process.stdout.isTTY && !process.env.NO_COLOR;
-	return `${shouldGradient ? gradientV("#00d8ff", "#2f80ed")(logo()) : logo()}\n${tagline(version)}\n`;
+	return `${gradientV(PRIMARY, ACCENT)(logo())}\n  ${color.dim(tagline(version))}\n`;
 }
 
 export function mountHelp(program: Command, version?: string): void {
